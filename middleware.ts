@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/access-token";
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|acesso|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|acesso|robots.txt|api/health$).*)"],
 };
 
 export async function middleware(req: NextRequest) {
