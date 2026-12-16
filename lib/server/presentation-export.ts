@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import PptxGenJS from "pptxgenjs";
+import type PptxGenJS from "pptxgenjs";
 import { jsPDF } from "jspdf";
 import { sql, tx } from "./db";
 import { UserError } from "./action";
@@ -91,7 +91,9 @@ async function loadDeck(id: string): Promise<Deck & { presentationId: string }> 
 
 // ------------------------------------------------------------------ PPTX
 export async function renderPptx(deck: Deck): Promise<Buffer> {
-  const pptx = new PptxGenJS();
+  // carregado só na exportação: uma falha da biblioteca não afeta as demais telas
+  const { default: Pptx } = await import("pptxgenjs");
+  const pptx = new Pptx();
   pptx.layout = "LAYOUT_WIDE";
   pptx.title = deck.meta.title;
   pptx.company = "Danone";
