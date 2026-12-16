@@ -13,7 +13,10 @@ const globalForDb = globalThis as unknown as { __rcSql?: Sql };
 
 function createClient(url: string): Sql {
   return postgres(url, {
-    max: process.env.VERCEL ? 3 : 10,
+    max: process.env.VERCEL ? 5 : 10,
+    // sem pipelining: o pooler do Supabase (Supavisor, modo transação) trava com várias
+    // consultas enviadas em sequência na mesma conexão antes das respostas
+    max_pipeline: 1,
     idle_timeout: 20,
     connect_timeout: 15,
     prepare: false, // compatível com o pooler em modo transação (Supavisor/PgBouncer)
