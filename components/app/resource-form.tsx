@@ -62,7 +62,7 @@ export function ResourceForm({ resourceKey, recordId, initial, preset, origin, o
         toast.error(res.error);
         return;
       }
-      toast.success(recordId ? `${resource.singular} atualizado(a).` : `${resource.singular} registrado(a).`);
+      toast.success(recordId ? `Alterações salvas: ${resource.singular.toLowerCase()}.` : `Registro salvo: ${resource.singular.toLowerCase()}.`);
       router.refresh();
       onSaved?.(res.data.id);
     });
