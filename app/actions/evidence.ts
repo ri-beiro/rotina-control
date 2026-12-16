@@ -4,7 +4,7 @@ import { z } from "zod";
 import { runAction } from "@/lib/server/action";
 import {
   createExternalEvidence, evidenceDownloadUrl, evidenceForRecord, evidenceLinks, evidencePreviewUrl, finalizeUpload,
-  linkEvidence, prepareUpload, purgeEvidence, trashEvidence, unlinkEvidence, updateEvidenceMeta,
+  linkEvidence, prepareUpload, purgeEvidence, trashEvidence, unlinkEvidence, updateEvidenceMeta, withUrls,
   type EvidenceLink, type EvidenceMeta,
 } from "@/lib/server/evidence";
 import { sql, tx } from "@/lib/server/db";
@@ -136,4 +136,25 @@ export async function setAlbumCoverAction(albumId: string, evidenceId: string) {
     await tx((t) => t`update evidence_albums set cover_evidence_id = ${uuid.parse(evidenceId)} where id = ${uuid.parse(albumId)}`);
     refresh();
   });
+}
+
+export async function evidenceDetailAction(evidenceId: string) {
+  return runAction("evidence:detail", async () => {
+    const id = uuid.parse(evidenceId);
+    const s = sql();
+    const [row] = await s`
+      select e.*, (select code from fronts f where f.id = e.front_id) as front_code,
+             (select number || '. ' || name from themes th where th.id = e.theme_id) as theme_label
+        from evidence_files e where e.id = ${id}`;
+    if (!row) throw new UserError("Evidência não encontrada.");
+    const [withUrl] = await withUrls([row as never]);
+    const [links, albums, history] = await Promise.all([
+      evidenceLinks(id),
+      s`select a.id, a.name from evidence_album_items i join evidence_albums a on a.id = i.album_id where i.evidence_id = ${id} and a.deleted_at is null order by a.name`,
+      s`select id, at, actor, change_kind, changed_fields, old_data, new_data from audit_logs
+         where (table_name = 'evidence_files' and record_id = ${id}) or (table_name = 'record_evidence' and (new_data->>'evidence_id' = ${id} or old_data->>'evidence_id' = ${id}))
+         order by at desc limit 50`,
+    ]);
+    return JSON.parse(JSON.stringify({ evidence: withUrl, links, albums, history }));
+  }, { rateLimit: false });
 }
