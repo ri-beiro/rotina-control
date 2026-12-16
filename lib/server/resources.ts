@@ -91,6 +91,7 @@ export async function listRecords(key: string, p: ListParams = {}) {
 }
 
 function stripTotal(row: Row): Row {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { total_count: _t, ...rest } = row;
   return rest;
 }

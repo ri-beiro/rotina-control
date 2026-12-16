@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Plus, Search, Download, X, Phone, AlertTriangle, CheckCircle2, Pencil, Trash2, MessageSquareReply, ListChecks, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Checkbox, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty";

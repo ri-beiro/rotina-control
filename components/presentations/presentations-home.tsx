@@ -77,13 +77,13 @@ export function PresentationsHome({ items, weeks, defaults, template }: { items:
   return (
     <div>
       <PageHeader title="Apresentações" description="Gere apresentações executivas a partir dos dados registrados. Cada geração salva um snapshot imutável dos dados utilizados." />
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
         <Card>
           <CardHeader title="Nova apresentação" description="Escolha o período, as frentes e os slides." />
           <CardBody className="space-y-4">
             <div>
               <Label>Tipo</Label>
-              <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label="Tipo de apresentação">
+              <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-muted p-1 text-center" role="radiogroup" aria-label="Tipo de apresentação">
                 {KINDS.map((k) => (
                   <button key={k.value} type="button" role="radio" aria-checked={kind === k.value} onClick={() => setKind(k.value)}
                     className={cn("rounded-md px-2 py-1.5 text-[13px] font-medium cursor-pointer", kind === k.value ? "bg-white text-brand shadow-sm" : "text-ink-muted hover:text-ink")}>
@@ -144,7 +144,7 @@ export function PresentationsHome({ items, weeks, defaults, template }: { items:
             </div>
             <div>
               <Label>Slides</Label>
-              <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+              <div className="mt-1.5 grid grid-cols-1 gap-x-3 gap-y-1.5 sm:grid-cols-2">
                 {SLIDE_KEYS.map((k, i) => (
                   <label key={k} className={cn("flex items-center gap-2 text-[13px]", !applicable(k) && "text-ink-subtle")}>
                     <Checkbox checked={slides.includes(k) && applicable(k)} disabled={!applicable(k)} onChange={() => setSlides(toggle(slides, k))} />

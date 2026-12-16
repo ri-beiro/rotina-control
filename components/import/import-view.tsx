@@ -104,7 +104,7 @@ function UploadStep({ runs, onOpen }: { runs: RunListItem[]; onOpen: (id: string
   return (
     <div>
       <PageHeader title="Importação de dados" description="Importe a planilha original em etapas: análise, pré-visualização, revisão e confirmação explícita. Nada é gravado antes da confirmação." />
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
         <Card>
           <CardHeader title="1. Selecionar arquivo" description="Arquivo .xlsx de até 25 MB. Todas as abas são analisadas." />
           <CardBody className="space-y-4">
@@ -236,7 +236,7 @@ function ReviewStep({ run, targets, optionTargets, onNext }: { run: Run; targets
   const sheet = sheets.find((s) => s.name === sheetName)!;
   const editable = run.run.status === "analisado";
   return (
-    <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
       <Card className="h-fit p-2">
         <ul>
           {sheets.map((s) => (

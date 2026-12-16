@@ -6,7 +6,12 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:restore": "tsx scripts/restore-backup.ts",
+    "fixtures:planilhas": "tsx tests/fixtures/build-planilhas.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

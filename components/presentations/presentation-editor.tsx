@@ -207,13 +207,13 @@ export function PresentationEditor({ data, imageUrls: initialUrls, thumbUrls: in
         </div>
       )}
 
-      <div className={cn("grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_360px]", deleted && "pointer-events-none opacity-60")}>
+      <div className={cn("grid grid-cols-1 gap-4 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_360px]", deleted && "pointer-events-none opacity-60")}>
         {/* miniaturas */}
         <Card className="h-fit p-2 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-          <ol className="space-y-2" aria-label="Slides">
+          <ol className="flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-2 lg:overflow-visible lg:pb-0" aria-label="Slides">
             {slides.map((s, i) => (
               <li key={s.id} draggable onDragStart={() => (dragId.current = s.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => dropOn(s.id)}
-                className={cn("group relative rounded-lg border-2 p-1 transition", s.id === sel ? "border-brand" : "border-transparent hover:border-brand-200")}>
+                className={cn("group relative w-40 shrink-0 rounded-lg border-2 p-1 transition lg:w-auto", s.id === sel ? "border-brand" : "border-transparent hover:border-brand-200")}>
                 <button type="button" onClick={() => setSel(s.id)} className="block w-full cursor-pointer text-left" aria-label={`Slide ${i + 1}: ${s.content.title}`} aria-current={s.id === sel}>
                   <div className={cn("pointer-events-none overflow-hidden rounded border border-line", s.hidden && "opacity-35")}>
                     <SlideCanvas content={s.content} layout={s.layout} meta={meta} pageNo={pageOf(s.id) || 0} imageUrls={thumbs} />

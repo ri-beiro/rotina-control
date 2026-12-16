@@ -5,8 +5,8 @@ import { UserError } from "./action";
 import { loadLookups } from "./lookups";
 import { enrichPending, loadActions, loadPending, qualityIndicators, safetyIndicators, summarizeActions, summarizePending } from "./indicators";
 import { signedReadUrl } from "./storage";
-import { addDays, diffDays, endOfMonth, formatDateBR, formatDateTimeBR, formatMonthBR, formatWeekRange, isISODate, startOfMonth, startOfWeek, todayISO } from "@/lib/domain/dates";
-import { actionDeadline, documentValidity, executionPercent, weeklyPercent } from "@/lib/domain/rules";
+import { addDays, diffDays, endOfMonth, formatDateBR, formatDateTimeBR, formatMonthBR, formatWeekRange, isISODate, startOfWeek, todayISO } from "@/lib/domain/dates";
+import { documentValidity, executionPercent, weeklyPercent } from "@/lib/domain/rules";
 import { CARRIER_STATUS, SCHEDULE_TYPE, WEEKLY_STATUS, formatBRL, labelOf, type FrontCode } from "@/lib/domain/labels";
 import { BRAND, FRONT_COLORS, FRONT_NAMES, SLIDE_KEYS, slideContentSchema, type Kpi, type SlideContent, type SlideImage, type SlideLayout } from "@/lib/presentations/model";
 

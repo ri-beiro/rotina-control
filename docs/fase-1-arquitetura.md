@@ -1,7 +1,7 @@
 # Fase 1: análise e arquitetura
 
 Projeto: **Danone | Gestão Integrada de Segurança, Qualidade e Canhotos**
-Status: rascunho para validação. Nenhum código de aplicação foi escrito ainda.
+Status: documento da Fase 1 (análise inicial). A implementação final está descrita no README.md; as decisões abaixo foram mantidas.
 
 ---
 
