@@ -19,7 +19,7 @@ export default async function SettingsPage() {
   const year = Number(todayISO().slice(0, 4));
   const status = {
     storage: storageDriver(),
-    access: e.ACCESS_PASSWORD && e.ACCESS_SECRET ? "senha" : e.ALLOW_PUBLIC_ACCESS === "true" ? "publico" : "sem_configuracao",
+    access: e.ALLOW_PUBLIC_ACCESS === "true" ? "publico" : e.ACCESS_PASSWORD && e.ACCESS_SECRET ? "senha" : "sem_configuracao",
     production: process.env.NODE_ENV === "production",
   };
   return (

@@ -21,6 +21,8 @@ export async function unlock(_: { error: string | null }, form: FormData): Promi
   (await cookies()).set(ACCESS_COOKIE, await createAccessToken(secret), {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: ACCESS_MAX_AGE_DAYS * 86400,
   });
-  const next = String(form.get("next") ?? "/dashboard");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+  const next = String(form.get("next") ?? "");
+  // "/" só redireciona para o painel; ir direto evita um redirecionamento duplo após a Server Action.
+  const safe = next.startsWith("/") && !next.startsWith("//") && next !== "/" ? next : "/dashboard";
+  redirect(safe);
 }

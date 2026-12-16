@@ -1,8 +1,14 @@
 "use client";
 import { AlertTriangle, RotateCw } from "lucide-react";
+import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { reloadIfStale, reportClientError } from "@/components/client-error-reporter";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  React.useEffect(() => {
+    if (!error.digest) reportClientError(error.message, error.stack, "boundary");
+    reloadIfStale(error.message);
+  }, [error]);
   const offline = /ECONNREFUSED|ENOTFOUND|timeout|connect/i.test(error.message);
   return (
     <div className="mx-auto mt-16 max-w-md rounded-card border border-line bg-white p-8 text-center">

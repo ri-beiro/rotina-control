@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/access-token";
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|acesso|robots.txt|api/health$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|acesso|robots.txt|api/health$|api/client-error$).*)"],
 };
 
 export async function middleware(req: NextRequest) {
@@ -15,6 +15,12 @@ export async function middleware(req: NextRequest) {
 }
 
 async function guard(req: NextRequest): Promise<NextResponse> {
+  // A raiz sempre abre o painel (antes do controle de acesso, para que "next" já aponte para /dashboard).
+  if (req.nextUrl.pathname === "/") {
+    const url = req.nextUrl.clone();
+    url.pathname = "/dashboard";
+    return NextResponse.redirect(url);
+  }
   if (process.env.ALLOW_PUBLIC_ACCESS === "true") return NextResponse.next();
 
   const password = process.env.ACCESS_PASSWORD;
