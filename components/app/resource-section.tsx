@@ -34,6 +34,11 @@ export function ResourceSection({ resourceKey, data, toolbar, emptyHint, rowExtr
     return () => clearTimeout(h);
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const deepLink = get("registro");
+  React.useEffect(() => {
+    if (deepLink && /^[0-9a-f-]{36}$/i.test(deepLink)) panels.openRecord(resourceKey, deepLink);
+  }, [deepLink]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const sort = get("sort");
   const dir = get("dir") === "asc" ? "asc" : "desc";
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
