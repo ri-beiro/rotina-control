@@ -4,17 +4,24 @@ import { mkdir, readFile, rm, writeFile, stat } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env, storageDriver } from "./env";
+import { sql } from "./db";
 
 /**
  * Armazenamento de arquivos.
  *  - supabase: Supabase Storage (buckets privados, URLs assinadas temporárias)
+ *  - database: tabelas app_files/app_file_parts no próprio Postgres (privado, sem chave service_role)
  *  - local:    disco local, apenas para desenvolvimento e testes
  */
 export type Bucket = "evidencias" | "apresentacoes" | "importacoes";
 
 export type UploadTarget =
   | { method: "supabase"; signedUrl: string; token: string; path: string }
-  | { method: "local"; url: string; path: string };
+  | { method: "local"; url: string; path: string }
+  | { method: "chunked"; url: string; path: string; chunkSize: number };
+
+/** Tamanho de cada parte no driver "database" (abaixo do limite de 4,5 MB das funções da Vercel). */
+export const DB_CHUNK = 3.5 * 1024 * 1024;
+export const MAX_OBJECT_BYTES = 30 * 1024 * 1024;
 
 let supa: SupabaseClient | null = null;
 function supabase(): SupabaseClient {
@@ -62,6 +69,18 @@ export async function putObject(bucket: Bucket, path: string, data: Uint8Array, 
     if (error) throw new Error(`Falha ao gravar arquivo: ${error.message}`);
     return;
   }
+  if (storageDriver() === "database") {
+    const parts = Math.max(1, Math.ceil(data.length / DB_CHUNK));
+    await sql().begin(async (t) => {
+      await t`insert into app_files (bucket, path, content_type, size, parts)
+              values (${bucket}, ${path}, ${contentType}, ${data.length}, ${parts})`;
+      for (let i = 0; i < parts; i++) {
+        const chunk = Buffer.from(data.subarray(i * DB_CHUNK, (i + 1) * DB_CHUNK));
+        await t`insert into app_file_parts (bucket, path, part, data) values (${bucket}, ${path}, ${i}, ${chunk})`;
+      }
+    });
+    return;
+  }
   const full = localPath(bucket, path);
   await mkdir(dirname(full), { recursive: true });
   await writeFile(full, data, { flag: "wx" });
@@ -72,6 +91,13 @@ export async function getObject(bucket: Bucket, path: string): Promise<Buffer> {
     const { data, error } = await supabase().storage.from(bucket).download(path);
     if (error || !data) throw new Error(`Arquivo não encontrado: ${error?.message ?? path}`);
     return Buffer.from(await data.arrayBuffer());
+  }
+  if (storageDriver() === "database") {
+    const meta = await dbFileMeta(bucket, path);
+    if (!meta) throw new Error(`Arquivo não encontrado: ${path}`);
+    const chunks: Buffer[] = [];
+    for (let i = 0; i < meta.parts; i++) chunks.push(await dbFilePart(bucket, path, i));
+    return Buffer.concat(chunks);
   }
   return readFile(localPath(bucket, path));
 }
@@ -84,6 +110,7 @@ export async function objectSize(bucket: Bucket, path: string): Promise<number |
     const f = data?.find((x) => x.name === name);
     return f ? Number((f.metadata as { size?: number } | null)?.size ?? 0) : null;
   }
+  if (storageDriver() === "database") return (await dbFileMeta(bucket, path))?.size ?? null;
   try {
     return (await stat(localPath(bucket, path))).size;
   } catch {
@@ -96,6 +123,13 @@ export async function removeObjects(bucket: Bucket, paths: string[]) {
   if (storageDriver() === "supabase") {
     const { error } = await supabase().storage.from(bucket).remove(paths);
     if (error) throw new Error(`Falha ao remover arquivo: ${error.message}`);
+    return;
+  }
+  if (storageDriver() === "database") {
+    await sql().begin(async (t) => {
+      await t`delete from app_file_parts where bucket = ${bucket} and path in ${t(paths)}`;
+      await t`delete from app_files where bucket = ${bucket} and path in ${t(paths)}`;
+    });
     return;
   }
   await Promise.all(paths.map((p) => rm(localPath(bucket, p), { force: true })));
@@ -139,7 +173,44 @@ export async function createUploadTarget(bucket: Bucket, path: string): Promise<
   }
   const exp = Math.floor(Date.now() / 1000) + 900;
   const q = new URLSearchParams({ bucket, path, exp: String(exp), sig: signLocal("put", bucket, path, exp) });
+  if (storageDriver() === "database") return { method: "chunked", url: `/api/files/upload?${q}`, path, chunkSize: DB_CHUNK };
   return { method: "local", url: `/api/files/upload?${q}`, path };
+}
+
+export async function dbFileMeta(bucket: string, path: string) {
+  const [r] = await sql()`select content_type, size, parts from app_files where bucket = ${bucket} and path = ${path}`;
+  return r ? { contentType: r.content_type as string, size: Number(r.size), parts: Number(r.parts) } : null;
+}
+
+export async function dbFilePart(bucket: string, path: string, part: number): Promise<Buffer> {
+  const [r] = await sql()`select data from app_file_parts where bucket = ${bucket} and path = ${path} and part = ${part}`;
+  if (!r) throw new Error("Parte do arquivo não encontrada.");
+  return Buffer.from(r.data as Uint8Array);
+}
+
+/**
+ * Recebe uma parte de um upload em partes (driver "database"). As partes chegam em ordem;
+ * a última grava os metadados e torna o arquivo visível. Não sobrescreve arquivo existente.
+ */
+export async function putDbPart(bucket: Bucket, path: string, part: number, total: number, data: Uint8Array, contentType: string) {
+  if (!Number.isInteger(part) || !Number.isInteger(total) || total < 1 || part < 0 || part >= total) throw new Error("Parte inválida.");
+  if (total > Math.ceil(MAX_OBJECT_BYTES / DB_CHUNK)) throw new Error("Arquivo muito grande.");
+  if (data.length > DB_CHUNK + 1024) throw new Error("Parte muito grande.");
+  await sql().begin(async (t) => {
+    const [exists] = await t`select 1 from app_files where bucket = ${bucket} and path = ${path}`;
+    if (exists) throw new Error("Arquivo já existe.");
+    if (part === 0) await t`delete from app_file_parts where bucket = ${bucket} and path = ${path}`;
+    await t`insert into app_file_parts (bucket, path, part, data) values (${bucket}, ${path}, ${part}, ${Buffer.from(data)})
+            on conflict (bucket, path, part) do update set data = excluded.data`;
+    if (part === total - 1) {
+      const [agg] = await t`select count(*)::int n, coalesce(sum(length(data)), 0)::bigint size
+                            from app_file_parts where bucket = ${bucket} and path = ${path}`;
+      if (Number(agg.n) !== total) throw new Error("Upload incompleto: partes faltando.");
+      if (Number(agg.size) > MAX_OBJECT_BYTES) throw new Error("Arquivo muito grande.");
+      await t`insert into app_files (bucket, path, content_type, size, parts)
+              values (${bucket}, ${path}, ${contentType}, ${agg.size}, ${total})`;
+    }
+  });
 }
 
 export function localFilePath(bucket: Bucket, path: string) {

@@ -33,6 +33,41 @@ Stack: Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Postg
    - `ACCESS_PASSWORD` (16 caracteres ou mais) e `ACCESS_SECRET` (gere com `openssl rand -hex 32`).
 4. **Deploy:** depois do deploy, abra o site, entre com a senha e vá em **Importação** para carregar a planilha.
 
+### Armazenamento de arquivos
+
+| `STORAGE_DRIVER` | Onde ficam evidências, exportações e planilhas | Requisitos |
+|---|---|---|
+| `supabase` | Supabase Storage (buckets privados) | `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` |
+| `database` | Tabelas `app_files`/`app_file_parts` no Postgres (RLS sem políticas) | apenas `DATABASE_URL` |
+| `local` | Disco (`.data/storage`) | somente desenvolvimento |
+
+Nos drivers `database` e `local`:
+- O envio vai direto para `/api/files/upload`, com link assinado (HMAC) e válido por 15 minutos.
+- No driver `database`, o arquivo vai em partes de 3,5 MB, abaixo do limite de 4,5 MB por requisição das funções da Vercel.
+- A leitura usa links assinados de 10 minutos, servidos em streaming.
+
+O plano gratuito do Supabase oferece 500 MB de banco. Fotos ocupam esse espaço, então acompanhe o uso ou migre para o driver `supabase`.
+
+### Banco: papel de aplicação
+
+Recomenda-se que a aplicação use um papel próprio, sem privilégios de DDL, e não o usuário `postgres`:
+
+```sql
+create role rc_app login password '<senha forte>' bypassrls noinherit;
+grant usage on schema public to rc_app;
+grant select, insert, update, delete on all tables in schema public to rc_app;
+grant usage, select on all sequences in schema public to rc_app;
+grant execute on all functions in schema public to rc_app;
+alter default privileges in schema public grant select, insert, update, delete on tables to rc_app;
+alter default privileges in schema public grant usage, select on sequences to rc_app;
+```
+
+Conexão pela Vercel (pooler, modo transação):
+
+```
+postgres://rc_app.<ref>:<senha>@aws-<n>-<região>.pooler.supabase.com:6543/postgres
+```
+
 ## Desenvolvimento local
 
 ```bash

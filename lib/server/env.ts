@@ -6,7 +6,7 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL é obrigatória"),
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
-  STORAGE_DRIVER: z.enum(["supabase", "local"]).optional(),
+  STORAGE_DRIVER: z.enum(["supabase", "database", "local"]).optional(),
   LOCAL_STORAGE_DIR: z.string().default(".data/storage"),
   ACCESS_PASSWORD: z.string().min(8).optional(),
   ACCESS_SECRET: z.string().min(32).optional(),
@@ -28,9 +28,10 @@ export function env(): Env {
   const e = parsed.data;
   if (e.NODE_ENV === "production") {
     const driver = e.STORAGE_DRIVER ?? (e.SUPABASE_URL ? "supabase" : "local");
-    if (driver !== "supabase" || !e.SUPABASE_URL || !e.SUPABASE_SERVICE_ROLE_KEY) {
+    const ok = driver === "database" || (driver === "supabase" && e.SUPABASE_URL && e.SUPABASE_SERVICE_ROLE_KEY);
+    if (!ok) {
       if (process.env.CI_ALLOW_LOCAL_STORAGE !== "true") {
-        throw new Error("Em produção, configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (Supabase Storage).");
+        throw new Error("Em produção, use STORAGE_DRIVER=database ou configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (Supabase Storage).");
       }
     }
   }
@@ -38,7 +39,7 @@ export function env(): Env {
   return e;
 }
 
-export function storageDriver(): "supabase" | "local" {
+export function storageDriver(): "supabase" | "database" | "local" {
   const e = env();
   return e.STORAGE_DRIVER ?? (e.SUPABASE_URL && e.SUPABASE_SERVICE_ROLE_KEY ? "supabase" : "local");
 }

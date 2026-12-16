@@ -2,14 +2,34 @@
 import { finalizeUploadAction, prepareUploadAction } from "@/app/actions/evidence";
 import type { EvidenceLink, EvidenceMeta } from "@/lib/server/evidence";
 
-type Target = { method: "supabase"; signedUrl: string; token: string; path: string } | { method: "local"; url: string; path: string };
+import type { UploadTarget } from "@/lib/server/storage";
 
-async function putTo(target: Target, body: Blob, contentType: string) {
+async function errorOf(res: Response) {
+  try {
+    const j = await res.json();
+    if (j?.error) return `${j.error}`;
+  } catch {}
+  return `Falha no envio do arquivo (${res.status}).`;
+}
+
+/** Envia um arquivo ao destino assinado criado pelo servidor (Supabase, local ou em partes). */
+export async function putTo(target: UploadTarget, body: Blob, contentType: string, onProgress?: (fraction: number) => void) {
+  if (target.method === "chunked") {
+    const total = Math.max(1, Math.ceil(body.size / target.chunkSize));
+    for (let i = 0; i < total; i++) {
+      const part = body.slice(i * target.chunkSize, (i + 1) * target.chunkSize);
+      const res = await fetch(`${target.url}&part=${i}&total=${total}`, { method: "PUT", body: part, headers: { "content-type": contentType } });
+      if (!res.ok) throw new Error(await errorOf(res));
+      onProgress?.((i + 1) / total);
+    }
+    return;
+  }
   const url = target.method === "supabase" ? target.signedUrl : target.url;
   const headers: Record<string, string> = { "content-type": contentType };
   if (target.method === "supabase") headers["x-upsert"] = "false";
   const res = await fetch(url, { method: "PUT", body, headers });
-  if (!res.ok) throw new Error(`Falha no envio do arquivo (${res.status}).`);
+  if (!res.ok) throw new Error(await errorOf(res));
+  onProgress?.(1);
 }
 
 function loadImage(file: Blob): Promise<HTMLImageElement> {

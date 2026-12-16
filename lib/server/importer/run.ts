@@ -4,7 +4,7 @@ import { z } from "zod";
 import { sql, tx, type Tx } from "../db";
 import { UserError } from "../action";
 import { logEvent } from "../log";
-import { putObject } from "../storage";
+import { createUploadTarget, getObject, removeObjects } from "../storage";
 import { readWorkbook, norm, type Cell, type SheetData } from "./parse";
 import { TARGETS, coerce, detectTarget, displayCell, suggestMapping, targetDef, type TargetKey } from "./targets";
 import { addDays, formatDateBR, isISODate, startOfWeek, todayISO } from "@/lib/domain/dates";
@@ -81,12 +81,43 @@ export function parseRecurrence(freq: string | null, time: string | null): { rec
 const today = () => todayISO();
 
 // --------------------------------------------------------------- análise
-export async function analyzeUpload(file: File) {
-  if (!file.size) throw new UserError("Arquivo vazio.");
-  if (file.size > MAX_BYTES) throw new UserError("Arquivo acima de 25 MB.");
-  if (!/\.xlsx$/i.test(file.name)) throw new UserError("Envie um arquivo .xlsx (Excel).");
-  const buf = Buffer.from(await file.arrayBuffer());
-  if (buf.readUInt32BE(0) !== 0x504b0304) throw new UserError("O arquivo não é um XLSX válido.");
+function checkFile(name: string, size: number) {
+  if (!size) throw new UserError("Arquivo vazio.");
+  if (size > MAX_BYTES) throw new UserError("Arquivo acima de 25 MB.");
+  if (!/\.xlsx$/i.test(name)) throw new UserError("Envie um arquivo .xlsx (Excel).");
+}
+
+const storedPath = (runId: string) => `runs/${runId}/original.xlsx`;
+
+/** Etapa 1a: cria o destino de upload direto (link assinado) para o arquivo da execução. */
+export async function prepareImportUpload(name: string, size: number) {
+  checkFile(name, size);
+  const runId = randomUUID();
+  return { runId, target: await createUploadTarget("importacoes", storedPath(runId)) };
+}
+
+/** Etapa 1b: analisa o arquivo já enviado ao armazenamento. */
+export async function analyzeStoredUpload(runId: string, fileName: string) {
+  let buf: Buffer;
+  try {
+    buf = await getObject("importacoes", storedPath(runId));
+  } catch {
+    throw new UserError("Arquivo não encontrado. Envie a planilha novamente.");
+  }
+  try {
+    return await analyzeBuffer(runId, fileName, buf);
+  } catch (e) {
+    await removeObjects("importacoes", [storedPath(runId)]).catch(() => {});
+    throw e;
+  }
+}
+
+async function analyzeBuffer(runId: string, fileName: string, buf: Buffer) {
+  const file = { name: fileName };
+  checkFile(fileName, buf.length);
+  const [dup] = await sql()`select 1 from import_runs where id = ${runId}`;
+  if (dup) throw new UserError("Esta execução já foi analisada.");
+  if (buf.length < 4 || buf.readUInt32BE(0) !== 0x504b0304) throw new UserError("O arquivo não é um XLSX válido.");
   let sheets: SheetData[];
   try {
     sheets = await readWorkbook(buf);
@@ -108,8 +139,6 @@ export async function analyzeUpload(file: File) {
     if (target === "semanal") plan.params.week_ref = s.preamble.flatMap((p) => p.dates)[0] ?? firstDateInColumn(s, ["semana", "data", "data de referencia"]);
     return plan;
   });
-  const runId = randomUUID();
-  await putObject("importacoes", `runs/${runId}/${sha.slice(0, 12)}.xlsx`, new Uint8Array(buf), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   await tx(async (t) => {
     await t`insert into import_runs (id, file_name, file_sha256, file_size, status, analysis)
             values (${runId}, ${file.name.slice(0, 200)}, ${sha}, ${buf.length}, 'analisado', ${t.json({ sheets: [], fileName: file.name } as never)})`;

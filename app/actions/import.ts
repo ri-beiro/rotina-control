@@ -3,18 +3,28 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { runAction, UserError } from "@/lib/server/action";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { analyzeUpload, cancelRun, confirmRun, runRows, suggestFor, undoRun, updateSheetPlan } from "@/lib/server/importer/run";
+import { analyzeStoredUpload, cancelRun, prepareImportUpload, confirmRun, runRows, suggestFor, undoRun, updateSheetPlan } from "@/lib/server/importer/run";
 import type { TargetKey } from "@/lib/server/importer/targets";
 
 const uuid = z.string().uuid();
 const refresh = () => revalidatePath("/importacao");
 
-export async function analyzeImportAction(form: FormData) {
-  return runAction("import:analyze", async () => {
+const fileSchema = z.object({ fileName: z.string().trim().min(1).max(200), size: z.number().int().nonnegative() });
+
+/** Cria o link assinado para enviar a planilha direto ao armazenamento. */
+export async function prepareImportUploadAction(input: unknown) {
+  return runAction("import:prepare", async () => {
     await enforceRateLimit("import", 10);
-    const file = form.get("arquivo");
-    if (!(file instanceof File)) throw new UserError("Selecione o arquivo XLSX.");
-    const r = await analyzeUpload(file);
+    const f = fileSchema.parse(input);
+    return prepareImportUpload(f.fileName, f.size);
+  });
+}
+
+/** Analisa a planilha já enviada (nada é gravado nos dados operacionais). */
+export async function analyzeImportAction(input: unknown) {
+  return runAction("import:analyze", async () => {
+    const f = z.object({ runId: uuid, fileName: z.string().trim().min(1).max(200) }).parse(input);
+    const r = await analyzeStoredUpload(f.runId, f.fileName);
     refresh();
     return r;
   });

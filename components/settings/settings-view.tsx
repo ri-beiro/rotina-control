@@ -83,7 +83,7 @@ function EnvStatus({ status }: { status: { storage: string; access: string; prod
         </div>
         <div className="rounded-lg border border-line p-3">
           <p className="flex items-center gap-2 text-sm font-medium"><Database className="size-4 text-brand" />Armazenamento de arquivos</p>
-          <p className="mt-1 text-xs text-ink-muted">{status.storage === "supabase" ? "Supabase Storage (buckets privados, URLs assinadas temporárias)." : "Disco local do servidor (apenas desenvolvimento)."}</p>
+          <p className="mt-1 text-xs text-ink-muted">{status.storage === "supabase" ? "Supabase Storage (buckets privados, URLs assinadas temporárias)." : status.storage === "database" ? "Banco de dados Postgres (tabelas privadas, links assinados temporários)." : "Disco local do servidor (apenas desenvolvimento)."}</p>
         </div>
         <div className="rounded-lg border border-line p-3">
           <p className="text-sm font-medium">Banco de dados</p>

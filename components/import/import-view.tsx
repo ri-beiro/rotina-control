@@ -11,7 +11,8 @@ import { EmptyState } from "@/components/ui/empty";
 import { PageHeader } from "@/components/app/page-header";
 import { useConfirm } from "@/components/app/confirm";
 import { useUrlState } from "@/components/app/url-state";
-import { analyzeImportAction, cancelImportAction, confirmImportAction, importRowsAction, suggestMappingAction, undoImportAction, updateSheetPlanAction } from "@/app/actions/import";
+import { putTo } from "@/lib/client/upload";
+import { analyzeImportAction, prepareImportUploadAction, cancelImportAction, confirmImportAction, importRowsAction, suggestMappingAction, undoImportAction, updateSheetPlanAction } from "@/app/actions/import";
 import { formatDateBR, formatDateTimeBR } from "@/lib/domain/dates";
 import type { Tone } from "@/lib/domain/labels";
 import { cn } from "@/lib/utils";
@@ -92,9 +93,18 @@ function UploadStep({ runs, onOpen }: { runs: RunListItem[]; onOpen: (id: string
   const send = async () => {
     if (!file) return;
     setBusy(true);
-    const fd = new FormData();
-    fd.set("arquivo", file);
-    const r = await analyzeImportAction(fd);
+    const prep = await prepareImportUploadAction({ fileName: file.name, size: file.size });
+    if (!prep.ok) {
+      setBusy(false);
+      return toast.error(prep.error);
+    }
+    try {
+      await putTo(prep.data.target, file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    } catch (e) {
+      setBusy(false);
+      return toast.error((e as Error).message);
+    }
+    const r = await analyzeImportAction({ runId: prep.data.runId, fileName: file.name });
     setBusy(false);
     if (!r.ok) return toast.error(r.error);
     toast.success("Planilha analisada. Revise antes de importar.");
