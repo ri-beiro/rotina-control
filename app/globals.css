@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Identidade visual Danone
+ * ------------------------------------------------------------------
+ * --brand-blue  #005EB8  cor dominante do logotipo oficial (danone.com)
+ * --brand-cyan  #00ACED  segunda cor do logotipo oficial
+ * --brand-sky   #60CBF4  tom claro do degradê do logotipo
+ * Os valores foram amostrados do arquivo oficial publicado em
+ * danone.com/content/dam/.../logo-danone_website-desktop.png.
+ * Verde, âmbar e vermelho são reservados a significado (status).
+ */
+:root {
+  --brand-blue: #005eb8;
+  --brand-blue-700: #004a93;
+  --brand-blue-800: #003a73;
+  --brand-navy: #0b2545;
+  --brand-cyan: #00aced;
+  --brand-sky: #60cbf4;
+  --brand-50: #f2f7fc;
+  --brand-100: #e3eef9;
+  --brand-200: #c5dbf1;
+
+  --surface: #ffffff;
+  --surface-muted: #f6f8fb;
+  --border: #e3e8ef;
+  --border-strong: #cfd7e3;
+  --text: #0f1b2d;
+  --text-muted: #5b6b80;
+  --text-subtle: #8593a6;
+
+  --success: #12805c;
+  --success-bg: #e7f6ef;
+  --warning: #b45309;
+  --warning-bg: #fdf3e2;
+  --danger: #c4314b;
+  --danger-bg: #fcebee;
+  --info: #005eb8;
+  --info-bg: #e3eef9;
+
+  --front-seguranca: #005eb8;
+  --front-qualidade: #00aced;
+  --front-canhotos: #7b5cd6;
+  /* cores das frentes validadas para daltonismo (ΔE ≥ 8 entre vizinhas) */
+
+  --radius: 10px;
+}
+
+@theme inline {
+  --color-brand: var(--brand-blue);
+  --color-brand-700: var(--brand-blue-700);
+  --color-brand-800: var(--brand-blue-800);
+  --color-navy: var(--brand-navy);
+  --color-cyan: var(--brand-cyan);
+  --color-sky: var(--brand-sky);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-surface: var(--surface);
+  --color-muted: var(--surface-muted);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--text);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-subtle: var(--text-subtle);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: var(--radius);
+}
+
+html {
+  color: var(--text);
+  background: var(--surface-muted);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+}
+
+*:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@media print {
+  .no-print { display: none !important; }
+}
